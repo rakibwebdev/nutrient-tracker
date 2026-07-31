@@ -1,33 +1,70 @@
 // app/api/gemini/route.ts
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 
-// Initialize the SDK with the server-only env variable
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
 export async function POST(req: Request) {
     try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json(
+                { error: "Unauthorized" },
+                { status: 401 },
+            );
+        }
+
         const { prompt } = await req.json();
 
-        // Basic input validation
         if (!prompt || typeof prompt !== "string") {
             return NextResponse.json(
-                { error: "Prompt string is required" },
+                { error: "Valid prompt string is required" },
                 { status: 400 },
             );
         }
 
-        // Call the Gemini API on the server
         const response = await ai.models.generateContent({
             model: "gemini-3.6-flash",
-            contents: prompt,
+            contents: `Analyze the nutritional content for: "${prompt}"`,
+            config: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                        foodName: { type: Type.STRING },
+                        grams: { type: Type.NUMBER },
+                        cal: { type: Type.NUMBER },
+                        pro: { type: Type.NUMBER },
+                        fib: { type: Type.NUMBER },
+                        a: { type: Type.NUMBER },
+                        c: { type: Type.NUMBER },
+                        d: { type: Type.NUMBER },
+                        e: { type: Type.NUMBER },
+                        k: { type: Type.NUMBER },
+                        b1: { type: Type.NUMBER },
+                        b2: { type: Type.NUMBER },
+                        b3: { type: Type.NUMBER },
+                        b6: { type: Type.NUMBER },
+                        b9: { type: Type.NUMBER },
+                        b12: { type: Type.NUMBER },
+                        fe: { type: Type.NUMBER },
+                        ca: { type: Type.NUMBER },
+                        mg: { type: Type.NUMBER },
+                        k_min: { type: Type.NUMBER },
+                        na: { type: Type.NUMBER },
+                        zn: { type: Type.NUMBER },
+                    },
+                    required: ["foodName", "cal", "pro", "fib"],
+                },
+            },
         });
 
         return NextResponse.json({ text: response.text });
     } catch (error) {
         console.error("Gemini API Error:", error);
         return NextResponse.json(
-            { error: "Failed to generate response" },
+            { error: "Gemini request failed" },
             { status: 500 },
         );
     }

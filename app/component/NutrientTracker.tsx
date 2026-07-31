@@ -1,7 +1,6 @@
 "use client";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, FormEvent } from "react";
 import {
-    Plus,
     Trash2,
     Settings,
     ChevronLeft,
@@ -12,52 +11,138 @@ import {
     Sparkles,
     Loader2,
 } from "lucide-react";
+import DailyTarget from "./DailyTarget";
 
 /* ------------------------------------------------------------------ */
-/* CONFIGURATION & HELPER UTILITIES                                  */
+/* TYPES & INTERFACES                                                */
 /* ------------------------------------------------------------------ */
 
-const NUTRIENT_KEYS = ["cal", "pro", "fib", "a", "c", "d", "b12", "fe", "ca"];
+export type NutrientKey =
+    | "cal"
+    | "pro"
+    | "fib"
+    | "a"
+    | "c"
+    | "d"
+    | "e"
+    | "k"
+    | "b1"
+    | "b2"
+    | "b3"
+    | "b6"
+    | "b9"
+    | "b12"
+    | "fe"
+    | "ca"
+    | "mg"
+    | "k_min"
+    | "na"
+    | "zn";
 
-const EMPTY_TOTALS = () => ({
+export type NutrientTotals = Record<NutrientKey, number>;
+
+export interface EntryItem extends NutrientTotals {
+    id: string;
+    raw: string;
+    foodName: string;
+    grams: number;
+    dateKey: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* EXPANDED NUTRIENT KEYS & DEFAULT TARGETS                           */
+/* ------------------------------------------------------------------ */
+
+const NUTRIENT_KEYS: NutrientKey[] = [
+    "cal",
+    "pro",
+    "fib",
+    "a",
+    "c",
+    "d",
+    "e",
+    "k",
+    "b1",
+    "b2",
+    "b3",
+    "b6",
+    "b9",
+    "b12",
+    "fe",
+    "ca",
+    "mg",
+    "k_min",
+    "na",
+    "zn",
+];
+
+const EMPTY_TOTALS = (): NutrientTotals => ({
     cal: 0,
     pro: 0,
     fib: 0,
     a: 0,
     c: 0,
     d: 0,
+    e: 0,
+    k: 0,
+    b1: 0,
+    b2: 0,
+    b3: 0,
+    b6: 0,
+    b9: 0,
     b12: 0,
     fe: 0,
     ca: 0,
+    mg: 0,
+    k_min: 0,
+    na: 0,
+    zn: 0,
 });
 
-const DEFAULT_TARGETS = {
-    cal: 2000,
-    pro: 50,
-    fib: 28,
-    a: 900,
-    c: 90,
-    d: 20,
-    b12: 2.4,
-    fe: 18,
-    ca: 1000,
+const DEFAULT_TARGETS: NutrientTotals = {
+    // --- Macros & Calories (Customized for Weight Gain) ---
+    cal: 2500, // Moderate caloric surplus (~300-400 kcal above maintenance)
+    pro: 140, // ~2.0g per kg of body weight for muscle synthesis
+    fib: 30, // High fiber for healthy digestion and gut health
+
+    // --- Essential Vitamins (Optimal Daily Values) ---
+    a: 900, // mcg (Immune function & vision)
+    c: 90, // mg (Antioxidants & collagen synthesis)
+    d: 20, // mcg / 800 IU (Bone strength & immune support)
+    e: 15, // mg (Antioxidant support)
+    k: 120, // mcg (Blood clotting & bone health)
+    b1: 1.2, // mg (Energy & carbohydrate metabolism)
+    b2: 1.3, // mg (Cellular energy production)
+    b3: 16, // mg (Niacin - nutrient breakdown)
+    b6: 1.7, // mg (Amino acid processing & protein synthesis)
+    b9: 400, // mcg (Folate - cell growth & recovery)
+    b12: 2.4, // mcg (Nerve function & red blood cell production)
+
+    // --- Essential Minerals (Optimal Daily Values) ---
+    fe: 18, // mg (Iron - oxygen transport for workouts)
+    ca: 1000, // mg (Calcium - bone density & muscle contraction)
+    mg: 420, // mg (Magnesium - muscle recovery & sleep quality)
+    k_min: 3400, // mg (Potassium - hydration & muscle contraction)
+    na: 2300, // mg (Sodium - fluid balance & workout pumps)
+    zn: 11, // mg (Zinc - testosterone & muscle repair)
 };
 
-function addTotals(a, b) {
+function addTotals(a: NutrientTotals, b: NutrientTotals): NutrientTotals {
     const out = EMPTY_TOTALS();
-    for (const k of NUTRIENT_KEYS)
+    for (const k of NUTRIENT_KEYS) {
         out[k] = Math.round(((a[k] || 0) + (b[k] || 0)) * 10) / 10;
+    }
     return out;
 }
 
-function toDateKey(d) {
+function toDateKey(d: Date): string {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
 }
 
-function formatDateLabel(d, todayKey) {
+function formatDateLabel(d: Date, todayKey: string): string {
     const key = toDateKey(d);
     if (key === todayKey) return "Today";
     const y = new Date(todayKey);
@@ -73,7 +158,15 @@ function formatDateLabel(d, todayKey) {
 /* ------------------------------------------------------------------ */
 /* UI Subcomponents                                                   */
 /* ------------------------------------------------------------------ */
-function Ring({ pct, color, radius, stroke }) {
+
+interface RingProps {
+    pct: number;
+    color: string;
+    radius: number;
+    stroke: number;
+}
+
+function Ring({ pct, color, radius, stroke }: RingProps) {
     const r = radius;
     const c = 2 * Math.PI * r;
     const clamped = Math.max(0, Math.min(100, pct));
@@ -94,8 +187,23 @@ function Ring({ pct, color, radius, stroke }) {
     );
 }
 
-function VitaminBadge({ label, value, unit, target, color }) {
-    const pct = target ? Math.round((value / target) * 100) : 0;
+interface VitaminBadgeProps {
+    label: string;
+    value: string;
+    unit: string;
+    target: number;
+    color: string;
+}
+
+function VitaminBadge({
+    label,
+    value,
+    unit,
+    target,
+    color,
+}: VitaminBadgeProps) {
+    const numericVal = parseFloat(value) || 0;
+    const pct = target ? Math.round((numericVal / target) * 100) : 0;
     return (
         <div className='nt-vbadge'>
             <svg viewBox='-24 -24 48 48' width='52' height='52'>
@@ -126,178 +234,189 @@ function VitaminBadge({ label, value, unit, target, color }) {
 /* ------------------------------------------------------------------ */
 export default function NutrientTracker() {
     const todayKey = toDateKey(new Date());
-    const [currentDate, setCurrentDate] = useState(new Date());
-    const [entries, setEntries] = useState([]);
-    const [targets, setTargets] = useState(DEFAULT_TARGETS);
-    const [input, setInput] = useState("");
-    const [parsing, setParsing] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [parseError, setParseError] = useState(null);
-    const [showSettings, setShowSettings] = useState(false);
-    const [storageError, setStorageError] = useState(false);
+    const [currentDate, setCurrentDate] = useState<Date>(new Date());
+    const [entries, setEntries] = useState<EntryItem[]>([]);
+    const [targets, setTargets] = useState<NutrientTotals>(DEFAULT_TARGETS);
+    const [input, setInput] = useState<string>("");
+    const [parsing, setParsing] = useState<boolean>(false);
+    const [loading, setLoading] = useState<boolean>(false);
+    const [parseError, setParseError] = useState<string | null>(null);
+    const [showSettings, setShowSettings] = useState<boolean>(false);
+    const [dbError, setDbError] = useState<boolean>(false);
 
     const dateKey = toDateKey(currentDate);
 
-    // Persistence Handlers
-    const persistEntries = useCallback(async (next, key) => {
-        setEntries(next);
-        try {
-            if (window.storage) {
-                const ok = await window.storage.set(
-                    `entries:${key}`,
-                    JSON.stringify(next),
-                );
-                if (!ok) setStorageError(true);
-            } else {
-                localStorage.setItem(`entries:${key}`, JSON.stringify(next));
-            }
-        } catch {
-            setStorageError(true);
-        }
-    }, []);
-
-    const persistTargets = useCallback(async (next) => {
-        setTargets(next);
-        try {
-            if (window.storage) {
-                await window.storage.set("targets", JSON.stringify(next));
-            } else {
-                localStorage.setItem("targets", JSON.stringify(next));
-            }
-        } catch {
-            setStorageError(true);
-        }
-    }, []);
-
-    // Load Targets on mount
+    // Load Targets from MongoDB on mount
     useEffect(() => {
-        (async () => {
+        async function fetchTargets() {
             try {
-                if (window.storage) {
-                    const res = await window.storage.get("targets", false);
-                    if (res?.value)
-                        setTargets({
-                            ...DEFAULT_TARGETS,
-                            ...JSON.parse(res.value),
-                        });
-                } else {
-                    const local = localStorage.getItem("targets");
-                    if (local)
-                        setTargets({
-                            ...DEFAULT_TARGETS,
-                            ...JSON.parse(local),
-                        });
+                const res = await fetch("/api/targets");
+                const data = await res.json();
+                if (res.ok && data.targets) {
+                    setTargets({ ...DEFAULT_TARGETS, ...data.targets });
                 }
-            } catch {
-                // Default targets retained
+            } catch (err) {
+                console.error("Failed to load targets from DB:", err);
             }
-        })();
+        }
+        fetchTargets();
     }, []);
 
-    // Load Entries on date change
+    // Save Target updates to MongoDB
+    const updateAndSaveTargets = async (newTargets: NutrientTotals) => {
+        setTargets(newTargets);
+        try {
+            const res = await fetch("/api/targets", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newTargets),
+            });
+            if (!res.ok) throw new Error("Failed to save targets");
+        } catch (err) {
+            console.error("Error saving targets:", err);
+            setDbError(true);
+        }
+    };
+
+    // Fetch entries from MongoDB when date changes
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        (async () => {
+        setDbError(false);
+
+        async function fetchEntries() {
             try {
-                if (window.storage) {
-                    const res = await window.storage.get(
-                        `entries:${dateKey}`,
-                        false,
-                    );
-                    if (!cancelled)
-                        setEntries(res?.value ? JSON.parse(res.value) : []);
-                } else {
-                    const local = localStorage.getItem(`entries:${dateKey}`);
-                    if (!cancelled) setEntries(local ? JSON.parse(local) : []);
-                }
-            } catch {
-                if (!cancelled) setEntries([]);
+                const res = await fetch(`/api/entries?dateKey=${dateKey}`);
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.error);
+
+                if (!cancelled) setEntries(data.entries || []);
+            } catch (err) {
+                console.error("Failed to fetch entries:", err);
+                if (!cancelled) setDbError(true);
             } finally {
                 if (!cancelled) setLoading(false);
             }
-        })();
+        }
+
+        fetchEntries();
         return () => {
             cancelled = true;
         };
     }, [dateKey]);
 
     // Handle Gemini API Food Analysis Request
-    async function handleSubmit(e) {
+    async function handleSubmit(e?: FormEvent) {
         if (e) e.preventDefault();
         if (!input.trim() || parsing) return;
 
         setParsing(true);
         setParseError(null);
 
-        // Instruct Gemini to produce standard JSON output
         const formattedPrompt = `Analyze the nutritional content of the following meal: "${input}".
 Respond strictly with a JSON object containing:
-- foodName (string, concise descriptive name)
-- grams (number, estimated total weight in grams)
-- cal (number, calories)
-- pro (number, protein in grams)
-- fib (number, dietary fiber in grams)
-- a (number, Vitamin A in mcg)
-- c (number, Vitamin C in mg)
-- d (number, Vitamin D in mcg)
-- b12 (number, Vitamin B12 in mcg)
-- fe (number, Iron in mg)
-- ca (number, Calcium in mg)
-Return ONLY the raw valid JSON object without markdown formatting or code blocks.`;
+- foodName (string)
+- grams (number)
+- cal (calories, number)
+- pro (protein in g, number)
+- fib (fiber in g, number)
+- a (Vitamin A in mcg, number)
+- c (Vitamin C in mg, number)
+- d (Vitamin D in mcg, number)
+- e (Vitamin E in mg, number)
+- k (Vitamin K in mcg, number)
+- b1 (Thiamin B1 in mg, number)
+- b2 (Riboflavin B2 in mg, number)
+- b3 (Niacin B3 in mg, number)
+- b6 (Vitamin B6 in mg, number)
+- b9 (Folate B9 in mcg, number)
+- b12 (Vitamin B12 in mcg, number)
+- fe (Iron in mg, number)
+- ca (Calcium in mg, number)
+- mg (Magnesium in mg, number)
+- k_min (Potassium in mg, number)
+- na (Sodium in mg, number)
+- zn (Zinc in mg, number)
+
+Return ONLY the raw valid JSON object without markdown code blocks.`;
 
         try {
-            const res = await fetch("/api/gemini", {
+            const geminiRes = await fetch("/api/gemini", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ prompt: formattedPrompt }),
             });
 
-            const data = await res.json();
+            const geminiData = await geminiRes.json();
+            if (!geminiRes.ok)
+                throw new Error(geminiData.error || "Failed to analyze meal.");
 
-            if (!res.ok) {
-                throw new Error(
-                    data.error || "Failed to parse nutritional data.",
-                );
-            }
+            const jsonText = geminiData.text.replace(/```json|```/g, "").trim();
+            const p = JSON.parse(jsonText);
 
-            // Clean code block ticks if present in model output
-            const jsonText = data.text.replace(/```json|```/g, "").trim();
-            const parsedData = JSON.parse(jsonText);
-
-            const newEntry = {
-                id: Date.now().toString(),
+            const payload = {
+                dateKey,
                 raw: input,
-                foodName: parsedData.foodName || input,
-                grams: Number(parsedData.grams) || 100,
-                cal: Number(parsedData.cal) || 0,
-                pro: Number(parsedData.pro) || 0,
-                fib: Number(parsedData.fib) || 0,
-                a: Number(parsedData.a) || 0,
-                c: Number(parsedData.c) || 0,
-                d: Number(parsedData.d) || 0,
-                b12: Number(parsedData.b12) || 0,
-                fe: Number(parsedData.fe) || 0,
-                ca: Number(parsedData.ca) || 0,
+                foodName: p.foodName || input,
+                grams: Number(p.grams) || 100,
+                cal: Number(p.cal) || 0,
+                pro: Number(p.pro) || 0,
+                fib: Number(p.fib) || 0,
+                a: Number(p.a) || 0,
+                c: Number(p.c) || 0,
+                d: Number(p.d) || 0,
+                e: Number(p.e) || 0,
+                k: Number(p.k) || 0,
+                b1: Number(p.b1) || 0,
+                b2: Number(p.b2) || 0,
+                b3: Number(p.b3) || 0,
+                b6: Number(p.b6) || 0,
+                b9: Number(p.b9) || 0,
+                b12: Number(p.b12) || 0,
+                fe: Number(p.fe) || 0,
+                ca: Number(p.ca) || 0,
+                mg: Number(p.mg) || 0,
+                k_min: Number(p.k_min) || 0,
+                na: Number(p.na) || 0,
+                zn: Number(p.zn) || 0,
             };
 
-            const updatedEntries = [...entries, newEntry];
-            persistEntries(updatedEntries, dateKey);
+            const saveRes = await fetch("/api/entries", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+
+            const saveData = await saveRes.json();
+            if (!saveRes.ok)
+                throw new Error(
+                    saveData.error || "Failed to save entry to database.",
+                );
+
+            setEntries((prev) => [...prev, saveData.entry]);
             setInput("");
-        } catch (err) {
-            setParseError(
-                err.message || "An error occurred while analyzing the item.",
-            );
+        } catch (err: unknown) {
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : "An error occurred while analyzing the item.";
+            setParseError(errorMessage);
         } finally {
             setParsing(false);
         }
     }
 
-    const handleDelete = (id) => {
-        persistEntries(
-            entries.filter((e) => e.id !== id),
-            dateKey,
-        );
+    const handleDelete = async (id: string) => {
+        try {
+            const res = await fetch(`/api/entries/${id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error("Failed to delete entry.");
+
+            setEntries((prev) => prev.filter((e) => e.id !== id));
+        } catch (err) {
+            console.error("Delete failed:", err);
+            setDbError(true);
+        }
     };
 
     const totals = useMemo(
@@ -305,16 +424,39 @@ Return ONLY the raw valid JSON object without markdown formatting or code blocks
         [entries],
     );
 
-    const shiftDate = (days) => {
+    const shiftDate = (days: number) => {
         const d = new Date(currentDate);
         d.setDate(d.getDate() + days);
         setCurrentDate(d);
     };
 
-    const pct = (key) =>
+    const pct = (key: NutrientKey) =>
         targets[key]
             ? Math.min(100, Math.round((totals[key] / targets[key]) * 100))
             : 0;
+
+    const settingsRows: [NutrientKey, string, string][] = [
+        ["cal", "Calories", "kcal"],
+        ["pro", "Protein", "g"],
+        ["fib", "Fiber", "g"],
+        ["a", "Vitamin A", "mcg"],
+        ["c", "Vitamin C", "mg"],
+        ["d", "Vitamin D", "mcg"],
+        ["e", "Vitamin E", "mg"],
+        ["k", "Vitamin K", "mcg"],
+        ["b1", "Thiamin B1", "mg"],
+        ["b2", "Riboflavin B2", "mg"],
+        ["b3", "Niacin B3", "mg"],
+        ["b6", "Vitamin B6", "mg"],
+        ["b9", "Folate B9", "mcg"],
+        ["b12", "Vitamin B12", "mcg"],
+        ["ca", "Calcium", "mg"],
+        ["fe", "Iron", "mg"],
+        ["mg", "Magnesium", "mg"],
+        ["k_min", "Potassium", "mg"],
+        ["na", "Sodium", "mg"],
+        ["zn", "Zinc", "mg"],
+    ];
 
     return (
         <div className='nt-root'>
@@ -496,50 +638,132 @@ Return ONLY the raw valid JSON object without markdown formatting or code blocks
                     </div>
                 )}
 
-                {/* Micronutrients Section */}
-                <div className='nt-section-title'>Vitamins &amp; Minerals</div>
+                {/* Vitamins Section */}
+                <div className='nt-section-title'>Vitamins</div>
                 <div className='nt-vbadges'>
                     <VitaminBadge
                         label='Vit A'
                         value={totals.a.toFixed(0)}
                         unit='mcg'
                         target={targets.a}
-                        color='var(--vitamin, #9b5de5)'
+                        color='#9b5de5'
                     />
                     <VitaminBadge
                         label='Vit C'
                         value={totals.c.toFixed(0)}
                         unit='mg'
                         target={targets.c}
-                        color='var(--vitamin, #9b5de5)'
+                        color='#9b5de5'
                     />
                     <VitaminBadge
                         label='Vit D'
                         value={totals.d.toFixed(1)}
                         unit='mcg'
                         target={targets.d}
-                        color='var(--vitamin, #9b5de5)'
+                        color='#9b5de5'
                     />
                     <VitaminBadge
-                        label='B12'
+                        label='Vit E'
+                        value={totals.e.toFixed(1)}
+                        unit='mg'
+                        target={targets.e}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='Vit K'
+                        value={totals.k.toFixed(0)}
+                        unit='mcg'
+                        target={targets.k}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='B1 (Thia)'
+                        value={totals.b1.toFixed(1)}
+                        unit='mg'
+                        target={targets.b1}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='B2 (Ribo)'
+                        value={totals.b2.toFixed(1)}
+                        unit='mg'
+                        target={targets.b2}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='B3 (Nia)'
+                        value={totals.b3.toFixed(1)}
+                        unit='mg'
+                        target={targets.b3}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='Vit B6'
+                        value={totals.b6.toFixed(1)}
+                        unit='mg'
+                        target={targets.b6}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='B9 (Fol)'
+                        value={totals.b9.toFixed(0)}
+                        unit='mcg'
+                        target={targets.b9}
+                        color='#9b5de5'
+                    />
+                    <VitaminBadge
+                        label='Vit B12'
                         value={totals.b12.toFixed(1)}
                         unit='mcg'
                         target={targets.b12}
-                        color='var(--vitamin, #9b5de5)'
+                        color='#9b5de5'
+                    />
+                </div>
+
+                {/* Minerals Section */}
+                <div className='nt-section-title'>Minerals</div>
+                <div className='nt-vbadges'>
+                    <VitaminBadge
+                        label='Calcium'
+                        value={totals.ca.toFixed(0)}
+                        unit='mg'
+                        target={targets.ca}
+                        color='#2a9d8f'
                     />
                     <VitaminBadge
                         label='Iron'
                         value={totals.fe.toFixed(1)}
                         unit='mg'
                         target={targets.fe}
-                        color='var(--protein, #2a9d8f)'
+                        color='#2a9d8f'
                     />
                     <VitaminBadge
-                        label='Calcium'
-                        value={totals.ca.toFixed(0)}
+                        label='Magnesium'
+                        value={totals.mg.toFixed(0)}
                         unit='mg'
-                        target={targets.ca}
-                        color='var(--fiber, #e9c46a)'
+                        target={targets.mg}
+                        color='#2a9d8f'
+                    />
+                    <VitaminBadge
+                        label='Potassium'
+                        value={totals.k_min.toFixed(0)}
+                        unit='mg'
+                        target={targets.k_min}
+                        color='#2a9d8f'
+                    />
+                    <VitaminBadge
+                        label='Sodium'
+                        value={totals.na.toFixed(0)}
+                        unit='mg'
+                        target={targets.na}
+                        color='#2a9d8f'
+                    />
+                    <VitaminBadge
+                        label='Zinc'
+                        value={totals.zn.toFixed(1)}
+                        unit='mg'
+                        target={targets.zn}
+                        color='#2a9d8f'
                     />
                 </div>
 
@@ -601,65 +825,23 @@ Return ONLY the raw valid JSON object without markdown formatting or code blocks
                 </div>
 
                 <div className='nt-footnote'>
-                    {storageError && (
+                    {dbError && (
                         <div style={{ color: "#D9846A", marginBottom: 6 }}>
-                            Storage is temporarily unavailable — changes may not
-                            be saved.
+                            Database operation failed — please check your
+                            connection.
                         </div>
                     )}
                     Nutritional values estimated in real time using Gemini AI.
                 </div>
             </div>
 
-            {/* Settings Overlay */}
             {showSettings && (
-                <div
-                    className='nt-settings-overlay'
-                    onClick={() => setShowSettings(false)}
-                >
-                    <div
-                        className='nt-settings-panel'
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className='nt-settings-title'>
-                            Daily Targets
-                            <button
-                                className='nt-close'
-                                onClick={() => setShowSettings(false)}
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-                        {[
-                            ["cal", "Calories", "kcal"],
-                            ["pro", "Protein", "g"],
-                            ["fib", "Fiber", "g"],
-                            ["a", "Vitamin A", "mcg"],
-                            ["c", "Vitamin C", "mg"],
-                            ["d", "Vitamin D", "mcg"],
-                            ["b12", "Vitamin B12", "mcg"],
-                            ["fe", "Iron", "mg"],
-                            ["ca", "Calcium", "mg"],
-                        ].map(([k, label, unit]) => (
-                            <div className='nt-settings-row' key={k}>
-                                <label>
-                                    {label} ({unit})
-                                </label>
-                                <input
-                                    type='number'
-                                    value={targets[k]}
-                                    onChange={(e) =>
-                                        persistTargets({
-                                            ...targets,
-                                            [k]:
-                                                parseFloat(e.target.value) || 0,
-                                        })
-                                    }
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                <DailyTarget
+                    targets={targets}
+                    updateAndSaveTargets={updateAndSaveTargets}
+                    settingsRows={settingsRows}
+                    setShowSettings={setShowSettings}
+                />
             )}
         </div>
     );
