@@ -1,0 +1,478 @@
+.nt-root {
+    --bg: #232921;
+    --paper: #f4efe2;
+    --ink: #2b2b22;
+    --ink-soft: #6b6656;
+    --line: #c9bfa5;
+    --protein: #b5482e;
+    --vitamin: #d9a628;
+    --fiber: #5c7a4a;
+    --calorie: #7a4b6b;
+    font-family:
+        "Inter",
+        -apple-system,
+        sans-serif;
+    background: var(--bg);
+    color: var(--paper);
+    min-height: 100%;
+    padding: 28px 18px 60px;
+    box-sizing: border-box;
+}
+.nt-root * {
+    box-sizing: border-box;
+}
+.nt-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.nt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+}
+.nt-brand {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.nt-brand-sub {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9c9680;
+    font-family: "IBM Plex Mono", monospace;
+    margin-top: 2px;
+}
+.nt-icon-btn {
+    background: transparent;
+    border: 1px solid rgba(244, 239, 226, 0.25);
+    color: var(--paper);
+    border-radius: 999px;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+}
+.nt-icon-btn:hover {
+    background: rgba(244, 239, 226, 0.1);
+}
+
+.nt-datebar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+}
+.nt-datebar button {
+    background: transparent;
+    border: none;
+    color: var(--paper);
+    opacity: 0.7;
+    cursor: pointer;
+    display: flex;
+    padding: 4px;
+}
+.nt-datebar button:hover {
+    opacity: 1;
+}
+.nt-datebar-label {
+    min-width: 150px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.nt-hero {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 18px;
+    padding: 28px 20px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 22px;
+}
+.nt-rings {
+    position: relative;
+    width: 168px;
+    height: 168px;
+    flex-shrink: 0;
+}
+.nt-rings-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.nt-rings-cal {
+    font-family: "Fraunces", serif;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+}
+.nt-rings-cal-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 3px;
+}
+
+.nt-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 160px;
+}
+.nt-legend-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+}
+.nt-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.nt-legend-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 600;
+}
+.nt-legend-sub {
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.nt-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.nt-input {
+    flex: 1;
+    background: var(--paper);
+    color: var(--ink);
+    border: none;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-family: "Inter", sans-serif;
+}
+.nt-input::placeholder {
+    color: #9c9680;
+}
+.nt-input:focus {
+    outline: 2px solid var(--vitamin);
+    outline-offset: 1px;
+}
+.nt-add-btn {
+    background: var(--vitamin);
+    color: var(--ink);
+    border: none;
+    border-radius: 12px;
+    padding: 0 18px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+.nt-add-btn:hover {
+    filter: brightness(1.08);
+}
+.nt-add-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.nt-preview {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    color: #c9c2a8;
+    margin-bottom: 18px;
+    min-height: 18px;
+    padding-left: 4px;
+}
+.nt-preview strong {
+    color: var(--vitamin);
+}
+
+.nt-custom-panel {
+    background: rgba(244, 239, 226, 0.08);
+    border: 1px dashed rgba(244, 239, 226, 0.35);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+.nt-custom-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    margin-bottom: 10px;
+    color: #e8c46a;
+}
+.nt-custom-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.nt-custom-field label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9c9680;
+    display: block;
+    margin-bottom: 3px;
+}
+.nt-custom-field input {
+    width: 100%;
+    background: var(--paper);
+    border: none;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    color: var(--ink);
+}
+.nt-custom-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+.nt-btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(244, 239, 226, 0.3);
+    color: var(--paper);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.nt-btn-solid {
+    background: var(--vitamin);
+    border: none;
+    color: var(--ink);
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.nt-section-title {
+    font-family: "Fraunces", serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 26px 0 12px;
+    color: #e7e1d0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.nt-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(244, 239, 226, 0.15);
+}
+
+.nt-vbadges {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.nt-vbadge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(244, 239, 226, 0.06);
+    border-radius: 12px;
+    padding: 8px 12px 8px 6px;
+    flex: 1;
+    min-width: 140px;
+}
+.nt-vbadge-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b8b096;
+}
+.nt-vbadge-value {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 14px;
+    font-weight: 600;
+}
+.nt-vbadge-unit {
+    font-size: 10px;
+    color: #9c9680;
+    margin-left: 2px;
+}
+.nt-vbadge-pct {
+    font-size: 10px;
+    color: #9c9680;
+}
+
+.nt-log {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+.nt-stub {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    position: relative;
+}
+.nt-stub-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.nt-stub-name {
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: capitalize;
+}
+.nt-stub-meta {
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-family: "IBM Plex Mono", monospace;
+}
+.nt-stub-macros {
+    display: flex;
+    gap: 12px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+}
+.nt-stub-macro-val {
+    font-weight: 700;
+}
+.nt-stub-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.nt-del-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #b5482e;
+    opacity: 0.55;
+    display: flex;
+}
+.nt-del-btn:hover {
+    opacity: 1;
+}
+.nt-unmatched-tag {
+    font-size: 9px;
+    background: #b5482e;
+    color: #f4efe2;
+    padding: 2px 6px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.nt-empty {
+    text-align: center;
+    color: #8f8a75;
+    font-size: 13px;
+    padding: 26px 0;
+    font-family: "IBM Plex Mono", monospace;
+}
+
+.nt-settings-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+}
+.nt-settings-panel {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 22px;
+    max-width: 380px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+.nt-settings-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-family: "Fraunces", serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+.nt-settings-panel button.nt-close {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--ink);
+}
+.nt-settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 10px;
+}
+.nt-settings-row label {
+    font-size: 13px;
+    color: var(--ink-soft);
+}
+.nt-settings-row input {
+    width: 90px;
+    text-align: right;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+}
+.nt-settings-note {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    line-height: 1.5;
+}
+
+.nt-footnote {
+    text-align: center;
+    font-size: 11px;
+    color: #7d785f;
+    margin-top: 30px;
+    line-height: 1.6;
+    font-family: "IBM Plex Mono", monospace;
+}
