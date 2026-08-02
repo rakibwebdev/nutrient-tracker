@@ -1,4 +1,3 @@
-// app/manifest.ts
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -12,14 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
         theme_color: "#D9A628",
         icons: [
             {
-                src: "/icon.svg",
-                sizes: "192x192",
-                type: "image/svg",
-            },
-            {
-                src: "/icon.svg",
-                sizes: "512x512",
-                type: "image/svg",
+                src: "/icon.png",
+                sizes: "any",
+                type: "image/png",
             },
         ],
     };
