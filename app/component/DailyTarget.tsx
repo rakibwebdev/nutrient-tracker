@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, ChangeEvent } from "react";
 import { X, Check, Loader2 } from "lucide-react";
-import { NutrientKey, NutrientTotals } from "./NutrientTracker"; // Adjust import path if needed
+import { NutrientKey, NutrientTotals } from "../types/types";
 
 interface DailyTargetProps {
     targets: NutrientTotals;

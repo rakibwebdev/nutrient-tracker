@@ -15,6 +15,7 @@ const EntrySchema = new Schema(
         cal: { type: Number, default: 0 },
         pro: { type: Number, default: 0 },
         fib: { type: Number, default: 0 },
+        sug: { type: Number, default: 0 },
         a: { type: Number, default: 0 },
         c: { type: Number, default: 0 },
         d: { type: Number, default: 0 },

@@ -12,42 +12,9 @@ import {
     Loader2,
 } from "lucide-react";
 import DailyTarget from "./DailyTarget";
-
-/* ------------------------------------------------------------------ */
-/* TYPES & INTERFACES                                                */
-/* ------------------------------------------------------------------ */
-
-export type NutrientKey =
-    | "cal"
-    | "pro"
-    | "fib"
-    | "a"
-    | "c"
-    | "d"
-    | "e"
-    | "k"
-    | "b1"
-    | "b2"
-    | "b3"
-    | "b6"
-    | "b9"
-    | "b12"
-    | "fe"
-    | "ca"
-    | "mg"
-    | "k_min"
-    | "na"
-    | "zn";
-
-export type NutrientTotals = Record<NutrientKey, number>;
-
-export interface EntryItem extends NutrientTotals {
-    id: string;
-    raw: string;
-    foodName: string;
-    grams: number;
-    dateKey: string;
-}
+import { NutrientKey, NutrientTotals, EntryItem } from "../types/types";
+import Ring from "./Ring";
+import VitaminBadge from "./VitaminBadge";
 
 /* ------------------------------------------------------------------ */
 /* EXPANDED NUTRIENT KEYS & DEFAULT TARGETS                           */
@@ -57,6 +24,7 @@ const NUTRIENT_KEYS: NutrientKey[] = [
     "cal",
     "pro",
     "fib",
+    "sug",
     "a",
     "c",
     "d",
@@ -80,6 +48,7 @@ const EMPTY_TOTALS = (): NutrientTotals => ({
     cal: 0,
     pro: 0,
     fib: 0,
+    sug: 0,
     a: 0,
     c: 0,
     d: 0,
@@ -104,6 +73,8 @@ const DEFAULT_TARGETS: NutrientTotals = {
     cal: 2500, // Moderate caloric surplus (~300-400 kcal above maintenance)
     pro: 140, // ~2.0g per kg of body weight for muscle synthesis
     fib: 30, // High fiber for healthy digestion and gut health
+    // Sugar (added): recommended limit in grams
+    sug: 30,
 
     // --- Essential Vitamins (Optimal Daily Values) ---
     a: 900, // mcg (Immune function & vision)
@@ -153,80 +124,6 @@ function formatDateLabel(d: Date, todayKey: string): string {
         month: "short",
         day: "numeric",
     });
-}
-
-/* ------------------------------------------------------------------ */
-/* UI Subcomponents                                                   */
-/* ------------------------------------------------------------------ */
-
-interface RingProps {
-    pct: number;
-    color: string;
-    radius: number;
-    stroke: number;
-}
-
-function Ring({ pct, color, radius, stroke }: RingProps) {
-    const r = radius;
-    const c = 2 * Math.PI * r;
-    const clamped = Math.max(0, Math.min(100, pct));
-    return (
-        <circle
-            cx='0'
-            cy='0'
-            r={r}
-            fill='none'
-            stroke={color}
-            strokeWidth={stroke}
-            strokeDasharray={`${c} ${c}`}
-            strokeDashoffset={c - (clamped / 100) * c}
-            strokeLinecap='round'
-            transform='rotate(-90)'
-            style={{ transition: "stroke-dashoffset 0.6s ease" }}
-        />
-    );
-}
-
-interface VitaminBadgeProps {
-    label: string;
-    value: string;
-    unit: string;
-    target: number;
-    color: string;
-}
-
-function VitaminBadge({
-    label,
-    value,
-    unit,
-    target,
-    color,
-}: VitaminBadgeProps) {
-    const numericVal = parseFloat(value) || 0;
-    const pct = target ? Math.round((numericVal / target) * 100) : 0;
-    return (
-        <div className='nt-vbadge'>
-            <svg viewBox='-24 -24 48 48' width='52' height='52'>
-                <circle
-                    cx='0'
-                    cy='0'
-                    r='19'
-                    fill='none'
-                    stroke='rgba(201,191,165,0.35)'
-                    strokeWidth='4'
-                />
-                <Ring pct={pct} color={color} radius={19} stroke={4} />
-            </svg>
-            <div className='nt-vbadge-text'>
-                <div className='nt-vbadge-label'>{label}</div>
-                <div className='nt-vbadge-value'>
-                    {value}
-                    <span className='nt-vbadge-unit'>{unit}</span>
-                </div>
-                <div className='nt-vbadge-pct'>{pct}% DV</div>
-            </div>
-        </div>
-    );
 }
 
 /* ------------------------------------------------------------------ */
@@ -338,6 +235,7 @@ Respond strictly with a JSON object containing:
 - k_min (Potassium in mg, number)
 - na (Sodium in mg, number)
 - zn (Zinc in mg, number)
+- sug (Sugar in g, number)
 
 Return ONLY the raw valid JSON object without markdown code blocks.`;
 
@@ -352,7 +250,14 @@ Return ONLY the raw valid JSON object without markdown code blocks.`;
             if (!geminiRes.ok)
                 throw new Error(geminiData.error || "Failed to analyze meal.");
 
-            const jsonText = geminiData.text.replace(/```json|```/g, "").trim();
+            const rawText = String(geminiData.text || "")
+                .replace(/```json|```/g, "")
+                .trim();
+            const maxClientText = 50_000;
+            if (rawText.length > maxClientText) {
+                throw new Error("Model response too large to parse safely.");
+            }
+            const jsonText = rawText;
             const p = JSON.parse(jsonText);
 
             const payload = {
@@ -363,6 +268,7 @@ Return ONLY the raw valid JSON object without markdown code blocks.`;
                 cal: Number(p.cal) || 0,
                 pro: Number(p.pro) || 0,
                 fib: Number(p.fib) || 0,
+                sug: Number(p.sug) || 0,
                 a: Number(p.a) || 0,
                 c: Number(p.c) || 0,
                 d: Number(p.d) || 0,
@@ -394,7 +300,13 @@ Return ONLY the raw valid JSON object without markdown code blocks.`;
                     saveData.error || "Failed to save entry to database.",
                 );
 
-            setEntries((prev) => [...prev, saveData.entry]);
+            setEntries((prev) => {
+                const next = [...prev, saveData.entry];
+                const MAX_ENTRIES = 500; // cap client-side memory for entries
+                if (next.length > MAX_ENTRIES)
+                    return next.slice(next.length - MAX_ENTRIES);
+                return next;
+            });
             setInput("");
         } catch (err: unknown) {
             const errorMessage =
@@ -439,6 +351,7 @@ Return ONLY the raw valid JSON object without markdown code blocks.`;
         ["cal", "Calories", "kcal"],
         ["pro", "Protein", "g"],
         ["fib", "Fiber", "g"],
+        ["sug", "Sugar", "g"],
         ["a", "Vitamin A", "mcg"],
         ["c", "Vitamin C", "mg"],
         ["d", "Vitamin D", "mcg"],
@@ -565,6 +478,20 @@ Return ONLY the raw valid JSON object without markdown code blocks.`;
                             </span>
                             <span className='nt-legend-sub'>
                                 / {targets.cal}
+                            </span>
+                        </div>
+                        <div className='nt-legend-row'>
+                            <span
+                                className='nt-legend-dot'
+                                style={{
+                                    background: "var(--sugar, #f78fb3)",
+                                }}
+                            />
+                            <span className='nt-legend-num'>
+                                {totals.sug.toFixed(1)} g
+                            </span>
+                            <span className='nt-legend-sub'>
+                                sugar / {targets.sug}
                             </span>
                         </div>
                         <div className='nt-legend-row'>
@@ -810,6 +737,12 @@ Return ONLY the raw valid JSON object without markdown code blocks.`;
                                                     {e.fib.toFixed(1)}
                                                 </span>
                                                 g fib
+                                            </span>
+                                            <span>
+                                                <span className='nt-stub-macro-val'>
+                                                    {e.sug?.toFixed(1)}
+                                                </span>
+                                                g sug
                                             </span>
                                         </div>
                                         <button

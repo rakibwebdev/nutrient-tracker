@@ -54,11 +54,25 @@ export async function POST(req: Request) {
                         k_min: { type: Type.NUMBER },
                         na: { type: Type.NUMBER },
                         zn: { type: Type.NUMBER },
+                        sug: { type: Type.NUMBER },
                     },
                     required: ["foodName", "cal", "pro", "fib"],
                 },
             },
         });
+
+        // Guard against unexpectedly large model outputs which can exhaust memory
+        const maxText = 100_000; // characters
+        if (response.text && response.text.length > maxText) {
+            console.error(
+                "Gemini response too large, length:",
+                response.text.length,
+            );
+            return NextResponse.json(
+                { error: "Gemini response too large" },
+                { status: 500 },
+            );
+        }
 
         return NextResponse.json({ text: response.text });
     } catch (error) {
